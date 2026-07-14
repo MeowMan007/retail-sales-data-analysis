@@ -148,3 +148,127 @@ def create_excel_dashboard(csv_file="cleaned_retail_sales.csv", output_excel="re
     # 3. Pivot-like Aggregation Tables using Excel Formulas
     # Section Header
     ws_dash["A7"] = "SALES SUMMARY BY CATEGORY & REGION"
+    ws_dash["A7"].font = font_section
+    
+    # Table 1: Category Aggregations
+    ws_dash["A9"] = "Product Category"
+    ws_dash["B9"] = "Products Sold"
+    ws_dash["C9"] = "Revenue"
+    
+    categories = ['Electronics', 'Sports', 'Home & Kitchen', 'Clothing', 'Books']
+    for idx, cat in enumerate(categories):
+        r = 10 + idx
+        ws_dash[f"A{r}"] = cat
+        ws_dash[f"B{r}"] = f"=SUMIF('Cleaned Sales Data'!F$2:F${n_rows+1}, A{r}, 'Cleaned Sales Data'!G$2:G${n_rows+1})"
+        ws_dash[f"C{r}"] = f"=SUMIF('Cleaned Sales Data'!F$2:F${n_rows+1}, A{r}, 'Cleaned Sales Data'!J$2:J${n_rows+1})"
+    
+    # Totals Row
+    ws_dash["A15"] = "Total"
+    ws_dash["B15"] = "=SUM(B10:B14)"
+    ws_dash["C15"] = "=SUM(C10:C14)"
+    
+    # Table 2: Region Aggregations
+    ws_dash["E9"] = "Region"
+    ws_dash["F9"] = "Products Sold"
+    ws_dash["G9"] = "Revenue"
+    
+    regions = ['North', 'South', 'East', 'West']
+    for idx, reg in enumerate(regions):
+        r = 10 + idx
+        ws_dash[f"E{r}"] = reg
+        ws_dash[f"F{r}"] = f"=SUMIF('Cleaned Sales Data'!K$2:K${n_rows+1}, E{r}, 'Cleaned Sales Data'!G$2:G${n_rows+1})"
+        ws_dash[f"G{r}"] = f"=SUMIF('Cleaned Sales Data'!K$2:K${n_rows+1}, E{r}, 'Cleaned Sales Data'!J$2:J${n_rows+1})"
+        
+    ws_dash["E14"] = "Total"
+    ws_dash["F14"] = "=SUM(F10:F13)"
+    ws_dash["G14"] = "=SUM(G10:G13)"
+    
+    # Style Table Headers (Row 9)
+    for col_char in ["A", "B", "C", "E", "F", "G"]:
+        cell = ws_dash[f"{col_char}9"]
+        cell.font = font_header
+        cell.fill = navy_fill
+        cell.alignment = Alignment(horizontal="center")
+        cell.border = thin_border
+        
+    # Style Rows & Formats
+    for r in range(10, 15):
+        # Table 1
+        ws_dash[f"A{r}"].font = font_regular
+        ws_dash[f"B{r}"].font = font_regular
+        ws_dash[f"B{r}"].number_format = '#,##0'
+        ws_dash[f"B{r}"].alignment = Alignment(horizontal="right")
+        ws_dash[f"C{r}"].font = font_regular
+        ws_dash[f"C{r}"].number_format = '$#,##0.00'
+        ws_dash[f"C{r}"].alignment = Alignment(horizontal="right")
+        
+        # Table 2 (Regions has 4 items, so r=14 is total row in table 2, but r=14 is data row in table 1)
+        if r < 14:
+            ws_dash[f"E{r}"].font = font_regular
+            ws_dash[f"F{r}"].font = font_regular
+            ws_dash[f"F{r}"].number_format = '#,##0'
+            ws_dash[f"F{r}"].alignment = Alignment(horizontal="right")
+            ws_dash[f"G{r}"].font = font_regular
+            ws_dash[f"G{r}"].number_format = '$#,##0.00'
+            ws_dash[f"G{r}"].alignment = Alignment(horizontal="right")
+            
+        for col_char in ["A", "B", "C", "E", "F", "G"]:
+            ws_dash[f"{col_char}{r}"].border = thin_border
+            
+    # Style Totals Rows
+    ws_dash["A15"].font = font_bold
+    ws_dash["B15"].font = font_bold
+    ws_dash["B15"].number_format = '#,##0'
+    ws_dash["B15"].alignment = Alignment(horizontal="right")
+    ws_dash["C15"].font = font_bold
+    ws_dash["C15"].number_format = '$#,##0.00'
+    ws_dash["C15"].alignment = Alignment(horizontal="right")
+    
+    ws_dash["E14"].font = font_bold
+    ws_dash["F14"].font = font_bold
+    ws_dash["F14"].number_format = '#,##0'
+    ws_dash["F14"].alignment = Alignment(horizontal="right")
+    ws_dash["G14"].font = font_bold
+    ws_dash["G14"].number_format = '$#,##0.00'
+    ws_dash["G14"].alignment = Alignment(horizontal="right")
+    
+    for col_char in ["A", "B", "C"]:
+        ws_dash[f"{col_char}15"].border = double_bottom_border
+        ws_dash[f"{col_char}15"].fill = soft_gray_fill
+    for col_char in ["E", "F", "G"]:
+        ws_dash[f"{col_char}14"].border = double_bottom_border
+        ws_dash[f"{col_char}14"].fill = soft_gray_fill
+        
+    # Ensure set column widths on dashboard
+    ws_dash.column_dimensions["A"].width = 22
+    ws_dash.column_dimensions["B"].width = 16
+    ws_dash.column_dimensions["C"].width = 18
+    ws_dash.column_dimensions["D"].width = 5
+    ws_dash.column_dimensions["E"].width = 18
+    ws_dash.column_dimensions["F"].width = 16
+    ws_dash.column_dimensions["G"].width = 18
+    ws_dash.column_dimensions["H"].width = 18
+    
+    # 4. Insert Visualization Charts directly into Dashboard Sheet
+    image_paths = [
+        ("visualizations/monthly_sales_trend.png", "A17"),
+        ("visualizations/revenue_by_category.png", "A39")
+    ]
+    
+    for path, cell_loc in image_paths:
+        if os.path.exists(path):
+            img = OpenpyxlImage(path)
+            # Resize image to fit nicely in Excel dashboard (0.55 scale)
+            img.width = int(img.width * 0.55)
+            img.height = int(img.height * 0.55)
+            ws_dash.add_image(img, cell_loc)
+            print(f"Embedded chart '{path}' at cell {cell_loc}")
+        else:
+            print(f"Warning: Chart not found at '{path}'")
+            
+    # Save spreadsheet
+    wb.save(output_excel)
+    print(f"Excel dashboard successfully created: '{output_excel}'")
+
+if __name__ == "__main__":
+    create_excel_dashboard()
