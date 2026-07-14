@@ -68,3 +68,55 @@ def generate_visualizations(csv_file="cleaned_retail_sales.csv", output_dir="vis
     print("Generated: revenue_by_category.png")
     
     # ----------------------------------------------------
+    # Chart 3: Revenue by Region & Category (Grouped Bar Chart)
+    # ----------------------------------------------------
+    region_cat_sales = df.groupby(['Region', 'Product_Category'])['Total_Amount'].sum().reset_index()
+    
+    plt.figure(figsize=(12, 7))
+    sns.barplot(
+        x='Region', y='Total_Amount', hue='Product_Category', data=region_cat_sales,
+        palette='viridis'
+    )
+    plt.title('Revenue by Region and Product Category', pad=15, fontweight='bold')
+    plt.xlabel('Region')
+    plt.ylabel('Revenue ($)')
+    plt.legend(title='Category', bbox_to_anchor=(1.05, 1), loc='upper left')
+    plt.tight_layout()
+    plt.savefig(os.path.join(output_dir, 'revenue_by_region_and_category.png'), dpi=300)
+    plt.close()
+    print("Generated: revenue_by_region_and_category.png")
+    
+    # ----------------------------------------------------
+    # Chart 4: Customer Age Distribution (Histogram)
+    # ----------------------------------------------------
+    plt.figure(figsize=(10, 6))
+    sns.histplot(df['Age'], bins=15, kde=True, color='#457b9d')
+    plt.title('Customer Age Distribution', pad=15, fontweight='bold')
+    plt.xlabel('Age')
+    plt.ylabel('Count')
+    plt.tight_layout()
+    plt.savefig(os.path.join(output_dir, 'customer_age_distribution.png'), dpi=300)
+    plt.close()
+    print("Generated: customer_age_distribution.png")
+    
+    # ----------------------------------------------------
+    # Chart 5: Correlation Heatmap of Numeric Variables
+    # ----------------------------------------------------
+    plt.figure(figsize=(8, 6))
+    numeric_cols = ['Age', 'Quantity', 'Unit_Price', 'Tax', 'Total_Amount', 'Rating']
+    corr_matrix = df[numeric_cols].corr()
+    
+    sns.heatmap(
+        corr_matrix, annot=True, cmap='coolwarm', fmt=".2f", 
+        linewidths=0.5, annot_kws={"size": 10, "weight": "bold"}
+    )
+    plt.title('Correlation Heatmap of Transaction Variables', pad=15, fontweight='bold')
+    plt.tight_layout()
+    plt.savefig(os.path.join(output_dir, 'correlation_heatmap.png'), dpi=300)
+    plt.close()
+    print("Generated: correlation_heatmap.png")
+    
+    print("All visualizations generated successfully.")
+
+if __name__ == "__main__":
+    generate_visualizations()
