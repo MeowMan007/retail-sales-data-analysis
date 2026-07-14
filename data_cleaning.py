@@ -50,3 +50,65 @@ def clean_dataset(input_file="retail_sales_dataset.csv", output_file="cleaned_re
     median_rating = df[df['Rating'] <= 5]['Rating'].median()
     df.loc[df['Rating'] > 5, 'Rating'] = np.nan
     df.loc[df['Rating'] < 1, 'Rating'] = np.nan
+    df['Rating'] = df['Rating'].fillna(median_rating)
+    
+    # 4. Handle Outliers and Anomalies
+    
+    # Quantity outliers: 
+    # Handle negative quantities by making them positive (assuming they represent returns or entry sign errors, we want positive counts for sales volume, or if they represent negative values, we can clean them)
+    # Let's check how many negative quantities:
+    neg_quantity_count = (df['Quantity'] < 0).sum()
+    df['Quantity'] = df['Quantity'].abs()
+    print(f"Corrected {neg_quantity_count} negative quantities to positive values.")
+    
+    # Drop rows with extremely large quantities (e.g., system glitches above 100)
+    extreme_qty_count = (df['Quantity'] > 100).sum()
+    df = df[df['Quantity'] <= 100]
+    print(f"Dropped {extreme_qty_count} rows with extreme quantity (> 100) outliers.")
+    
+    # Price outliers:
+    # Drop rows with negative Unit Prices
+    neg_price_count = (df['Unit_Price'] < 0).sum()
+    df = df[df['Unit_Price'] >= 0]
+    print(f"Dropped {neg_price_count} rows with negative Unit Prices.")
+    
+    # Detect and cap/remove abnormally high prices per product category using IQR method
+    # Let's compute upper bounds using 3 * IQR to keep high-end items but eliminate errors (e.g. multiplied by 12)
+    cleaned_rows_before = len(df)
+    for category in df['Product_Category'].unique():
+        cat_slice = df[df['Product_Category'] == category]
+        q1 = cat_slice['Unit_Price'].quantile(0.25)
+        q3 = cat_slice['Unit_Price'].quantile(0.75)
+        iqr = q3 - q1
+        upper_bound = q3 + 3.0 * iqr
+        
+        # Identify price anomalies (e.g., clothing item priced at $1500 instead of max $150)
+        outliers = df[(df['Product_Category'] == category) & (df['Unit_Price'] > upper_bound)]
+        # Cap outlier unit prices to upper bound
+        df.loc[(df['Product_Category'] == category) & (df['Unit_Price'] > upper_bound), 'Unit_Price'] = round(upper_bound, 2)
+        
+    price_outliers_capped = cleaned_rows_before - len(df) + (df['Unit_Price'] == df['Unit_Price']).sum() # (We capped them, so rows count remains same here)
+    print(f"Capped extreme price outliers per category using the 3*IQR upper limit.")
+    
+    # 5. Recalculate Tax and Total Amount for consistency after modifications
+    df['Tax'] = (df['Quantity'] * df['Unit_Price'] * 0.08).round(2)
+    df['Total_Amount'] = (df['Quantity'] * df['Unit_Price'] + df['Tax']).round(2)
+    
+    # 6. Format Date and Sort
+    df['Date'] = pd.to_datetime(df['Date'])
+    df.sort_values(by='Date', inplace=True)
+    
+    # Reset Index
+    df.reset_index(drop=True, inplace=True)
+    
+    # Save cleaned dataset
+    df.to_csv(output_file, index=False)
+    final_rows = len(df)
+    print(f"Cleaned dataset saved as '{output_file}' with {final_rows} rows.")
+    print(f"Total rows removed: {initial_rows - final_rows}")
+    print(f"Any remaining nulls: {df.isnull().sum().sum()}")
+    
+    return df
+
+if __name__ == "__main__":
+    clean_dataset()
