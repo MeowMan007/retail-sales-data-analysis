@@ -78,3 +78,73 @@ def create_excel_dashboard(csv_file="cleaned_retail_sales.csv", output_excel="re
         ws_data[f"M{row}"].number_format = '0.0'
         
         # Center alignment
+        ws_data[f"B{row}"].alignment = Alignment(horizontal="center")
+        ws_data[f"D{row}"].alignment = Alignment(horizontal="center")
+        ws_data[f"E{row}"].alignment = Alignment(horizontal="center")
+        ws_data[f"K{row}"].alignment = Alignment(horizontal="center")
+        ws_data[f"L{row}"].alignment = Alignment(horizontal="center")
+        ws_data[f"M{row}"].alignment = Alignment(horizontal="center")
+        
+    # Auto-adjust column widths for Data Sheet
+    for col in ws_data.columns:
+        max_len = max(len(str(cell.value or '')) for cell in col)
+        col_letter = get_column_letter(col[0].column)
+        ws_data.column_dimensions[col_letter].width = max(max_len + 3, 12)
+        
+    # ----------------------------------------------------
+    # POPULATE DASHBOARD SHEET
+    # ----------------------------------------------------
+    print("Structuring Dashboard...")
+    
+    # 1. Header Banner
+    ws_dash.merge_cells("A1:H2")
+    title_cell = ws_dash["A1"]
+    title_cell.value = "  RETAIL SALES PERFORMANCE DASHBOARD"
+    title_cell.font = font_title
+    title_cell.fill = navy_fill
+    title_cell.alignment = Alignment(horizontal="left", vertical="center")
+    
+    # 2. KPI Cards Block
+    # Structure: We write title in row 4, value in row 5.
+    # KPI 1: A4:B4 (title), A5:B5 (value)
+    # KPI 2: C4:D4 (title), C5:D5 (value)
+    # KPI 3: E4:F4 (title), E5:F5 (value)
+    # KPI 4: G4:H4 (title), G5:H5 (value)
+    kpis = [
+        {"title": "TOTAL REVENUE", "formula": f"=SUM('Cleaned Sales Data'!J2:J{n_rows+1})", "format": "$#,##0.00", "cols": ("A", "B")},
+        {"title": "TOTAL TRANSACTIONS", "formula": f"=COUNTA('Cleaned Sales Data'!A2:A{n_rows+1})", "format": "#,##0", "cols": ("C", "D")},
+        {"title": "TOTAL PRODUCTS SOLD", "formula": f"=SUM('Cleaned Sales Data'!G2:G{n_rows+1})", "format": "#,##0", "cols": ("E", "F")},
+        {"title": "AVERAGE CUSTOMER RATING", "formula": f"=AVERAGE('Cleaned Sales Data'!M2:M{n_rows+1})", "format": "0.00", "cols": ("G", "H")}
+    ]
+    
+    for kpi in kpis:
+        c1, c2 = kpi["cols"]
+        # Write Title label (row 4)
+        lbl_cell = ws_dash[f"{c1}4"]
+        lbl_cell.value = kpi["title"]
+        lbl_cell.font = font_kpi_lbl
+        lbl_cell.alignment = Alignment(horizontal="center", vertical="center")
+        
+        # Write Value formula (row 5)
+        val_cell = ws_dash[f"{c1}5"]
+        val_cell.value = kpi["formula"]
+        val_cell.font = font_kpi_num
+        val_cell.number_format = kpi["format"]
+        val_cell.alignment = Alignment(horizontal="center", vertical="center")
+        
+        # Style cells in range
+        col1_idx = openpyxl.utils.column_index_from_string(c1)
+        col2_idx = openpyxl.utils.column_index_from_string(c2)
+        for col_num in range(col1_idx, col2_idx + 1):
+            for row_num in range(4, 6):
+                cell = ws_dash.cell(row=row_num, column=col_num)
+                cell.fill = ice_blue_fill
+                cell.border = thin_border
+                
+        # Merge row 4 and row 5 separately
+        ws_dash.merge_cells(f"{c1}4:{c2}4")
+        ws_dash.merge_cells(f"{c1}5:{c2}5")
+                
+    # 3. Pivot-like Aggregation Tables using Excel Formulas
+    # Section Header
+    ws_dash["A7"] = "SALES SUMMARY BY CATEGORY & REGION"
