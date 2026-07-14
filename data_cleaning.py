@@ -26,3 +26,27 @@ def clean_dataset(input_file="retail_sales_dataset.csv", output_file="cleaned_re
         if pd.isnull(row['Unit_Price']):
             if not pd.isnull(row['Total_Amount']) and not pd.isnull(row['Quantity']) and row['Quantity'] > 0:
                 # 8% tax rate
+                return round((row['Total_Amount'] / 1.08) / row['Quantity'], 2)
+        return row['Unit_Price']
+    
+    df['Unit_Price'] = df.apply(infer_price, axis=1)
+    
+    # If Unit_Price is still missing, fill with category median price
+    category_medians = df.groupby('Product_Category')['Unit_Price'].transform('median')
+    df['Unit_Price'] = df['Unit_Price'].fillna(category_medians)
+    
+    # Age: Fill missing age with category median (or overall median) and cast to int
+    overall_median_age = df['Age'].median()
+    df['Age'] = df['Age'].fillna(overall_median_age).astype(int)
+    
+    # Gender: Fill missing with 'Unknown'
+    df['Gender'] = df['Gender'].fillna('Unknown')
+    
+    # Payment_Method: Fill missing with most frequent (mode)
+    mode_payment = df['Payment_Method'].mode()[0]
+    df['Payment_Method'] = df['Payment_Method'].fillna(mode_payment)
+    
+    # Rating: Fill missing or invalid ratings (e.g. 99.0) with median rating
+    median_rating = df[df['Rating'] <= 5]['Rating'].median()
+    df.loc[df['Rating'] > 5, 'Rating'] = np.nan
+    df.loc[df['Rating'] < 1, 'Rating'] = np.nan
